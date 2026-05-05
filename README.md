@@ -1,79 +1,94 @@
-# 🛡️ The BluePrint Brief
+# The BluePrint Brief
 
-**Role:** Co-Founder & Technical Lead  
-**Live Platform:** [theblueprintbrief.com](https://theblueprintbrief.com)  
-**Stack:** Django (Python), PostgreSQL, Gunicorn, Node.js, CSS3
+**Co-Founder & Technical Lead** | [theblueprintbrief.com](https://theblueprintbrief.com)
+
+A live editorial platform delivering legal and commercial insights to 1,000+ active users. The source code is private — this repo documents the architecture and engineering decisions behind it.
+
+![Django](https://img.shields.io/badge/django-%23092e20.svg?style=for-the-badge&logo=django&logoColor=white)
+![Python](https://img.shields.io/badge/python-3670A0?style=for-the-badge&logo=python&logoColor=ffdd54)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-316192?style=for-the-badge&logo=postgresql&logoColor=white)
+![JavaScript](https://img.shields.io/badge/javascript-%23323330.svg?style=for-the-badge&logo=javascript&logoColor=%23F7DF1E)
+![CSS3](https://img.shields.io/badge/css3-%231572B6.svg?style=for-the-badge&logo=css3&logoColor=white)
+![Linux](https://img.shields.io/badge/Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black)
+![Git](https://img.shields.io/badge/git-%23F05033.svg?style=for-the-badge&logo=git&logoColor=white)
 
 ---
 
-## 📌 Project Overview
-The BluePrint Brief is a high-performance content platform delivering legal and commercial insights. This repository houses the **Core Engine**—a custom-built Django application designed for high SEO visibility, secure data persistence, and automated content distribution. 
+## What it is
 
-As the Technical Lead, I architected this system to move beyond a standard CMS, implementing custom automation for newsletter synchronization and responsive content rendering.
+The BluePrint Brief started as a problem: legal and commercial content platforms are either expensive SaaS tools with too many constraints, or WordPress installs that fall apart under real traffic. I built this from scratch to sit in between — a custom Django CMS that gives full control over editorial workflows, user access, content delivery, and automated distribution.
+
+It's been running in production since launch, serving real users, and has never gone down during peak traffic. That last part took a while to get right.
 
 ---
 
-## 🏗️ System Architecture
-This diagram illustrates the data flow and component interaction within the platform, demonstrating a decoupled architecture for content management and distribution.
+## Architecture
 
 ```mermaid
 graph TD
     User((User/Reader)) -->|HTTPS| WebServer[Gunicorn / Nginx]
     WebServer -->|WSGI| Django[Django Core Engine]
-    
+
     subgraph "Backend Logic"
     Django --> Models[models.py / PostgreSQL]
     Django --> Utils[utils.py / Email Engine]
     Django --> Signals[signals.py / Task Automation]
     end
-    
+
     subgraph "Content Delivery"
     Models --> Templates[Django Templates / CSS3]
     Templates --> Browser((Client Browser))
     Utils --> Newsletter[Newsletter API Integration]
     end
-    
+
     Signals -->|On Post Save| Utils
     Django --> Migrations[migrations/ / DB Versioning]
 ```
----
 
-## 📂 Key Module Breakdown
-Referencing the `blueprint_brief/core/` directory:
-
-*   **`models.py`**: Architected the relational data schema for articles, categories, and user-to-content mapping.
-*   **`signals.py`**: Implemented Django Signals to decouple logic—automatically triggering system events (like cache invalidation or email notifications) upon database changes.
-*   **`utils.py`**: Centralized utility engine managing complex backend logic, including a custom-built **Automated Emailing System**.
-*   **`forms.py`**: Custom validation logic for secure user inputs and content submission.
-*   **`fixtures/`**: Pre-configured data sets for rapid development and staging environment parity.
+The core idea was a decoupled architecture — business logic doesn't live in views, content delivery doesn't depend on the same code path as content creation. Django Signals handle the glue between layers without creating tight coupling.
 
 ---
 
-## 🛠️ Engineering Achievements & Problem Solving
+## Key engineering decisions
 
-### 1. Performance & Reliability
-*   **Timeout Optimization:** Resolved critical server-side latency issues in `urls.py` to ensure stable request handling during peak traffic.
-*   **Gunicorn Configuration:** Optimized the `gunicorn.conf.py` to manage concurrent worker processes, ensuring high availability for a live audience.
+**Role-Based Access Control — built from scratch**
 
-### 2. Automated Content Pipeline
-*   **Signal-Driven Workflow:** Used `signals.py` to automate the transition of content from "Draft" to "Live," ensuring seamless synchronization across the platform.
-*   **Data Integrity:** Maintained a clean `migrations/` history to support scalable database updates without downtime.
+Django's built-in permissions system wasn't granular enough for an editorial workflow with multiple contributor tiers. Built a custom RBAC layer with writer, editor, and admin roles — each with different create/edit/publish permissions scoped to content type. This meant editors couldn't accidentally push drafts live, and writers couldn't touch each other's unpublished work.
 
-### 3. Frontend Excellence
-*   **Responsive Legal Content:** Engineered specific styles in `templates/core` to handle complex article content, ensuring technical legal charts and text remain readable across all mobile and desktop devices.
-*   **Asset Pipeline:** Integrated `node_modules` and `package-lock.json` to manage frontend dependencies and optimize CSS/JS delivery.
+**Signal-driven automation**
 
----
+Used `signals.py` to wire up post-save hooks on the Article model. When a piece moves from Draft → Live, it automatically triggers the newsletter sync, cache invalidation, and SEO metadata generation — without any of that logic sitting in the view. Kept the views thin and the automation reliable.
 
-## 🔐 Privacy & Professional Note
-The source code for this project is **private** to protect the company's intellectual property and business-specific integrations. 
+**Automated email distribution via `utils.py`**
 
-This documentation serves as a technical case study to demonstrate:
-1. **Full-Stack Competency:** From Django models to responsive CSS.
-2. **System Design:** Proper use of Signals, Utilities, and Middleware.
-3. **DevOps Knowledge:** Deployment-ready configurations (Gunicorn, Gitpod, Environment Management).
+Built a centralised email engine that handles newsletter dispatch, formatting, and API integration with the mailing provider. The alternative was letting this logic spread across multiple views — instead it lives in one place, is independently testable, and can be triggered by signals or called directly.
+
+**Performance under real traffic**
+
+The initial deployment had timeout issues under concurrent requests. Solved this through Gunicorn worker configuration (`gunicorn.conf.py`) — tuning the number of sync workers relative to available CPU, setting appropriate timeout values, and adding keepalive handling. Also addressed N+1 query issues in the article list views using `select_related` and `prefetch_related`, which dropped average response time significantly.
+
+**Responsive rendering of legal content**
+
+Legal articles have complex formatting — multi-column tables, footnotes, dense typographic hierarchies. Built custom CSS to handle this rather than reaching for a component library, since the design requirements were specific enough that Bootstrap would have created more problems than it solved.
 
 ---
 
-### 📈 Technical Skills Demonstrated
-`Python/Django` • `System Architecture` • `Database Design` • `Gunicorn/WSGI` • `API Automation` • `Frontend Integration`
+## Module breakdown
+
+| File | Purpose |
+|---|---|
+| `models.py` | Article, Category, and Author schema with custom field validation |
+| `signals.py` | Post-save hooks for automation — newsletter sync, cache busting, SEO generation |
+| `utils.py` | Centralised email engine and shared business logic utilities |
+| `forms.py` | Custom form validation for content submission and user inputs |
+| `fixtures/` | Seed data for dev and staging environment parity |
+| `gunicorn.conf.py` | Production server configuration — workers, timeouts, keepalive |
+| `migrations/` | Full versioned database history — zero downtime schema updates |
+
+---
+
+## Why the code is private
+
+This is a live commercial platform. The source contains business-specific integrations, client data handling logic, and proprietary editorial workflows. The architecture documentation here is intended to give a complete technical picture without exposing the underlying implementation.
+
+If you're a recruiter or engineer who wants to discuss the technical decisions in more depth, reach out on [LinkedIn](https://linkedin.com/in/benyamin-mahamed).
