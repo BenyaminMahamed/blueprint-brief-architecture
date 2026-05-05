@@ -1,4 +1,4 @@
-# 🛡️ The BluePrint Brief (Core Engine)
+# 🛡️ The BluePrint Brief
 
 **Role:** Co-Founder & Technical Lead  
 **Live Platform:** [theblueprintbrief.com](https://theblueprintbrief.com)  
@@ -13,15 +13,29 @@ As the Technical Lead, I architected this system to move beyond a standard CMS, 
 
 ---
 
-## 🏗️ Technical Architecture
-Based on the production environment shown in the project structure:
+## 🏗️ System Architecture
+This diagram illustrates the data flow and component interaction within the platform, demonstrating a decoupled architecture for content management and distribution.
 
-*   **Backend Framework:** Django (Monolithic core with modular app design)
-*   **Production Server:** Gunicorn (WSGI HTTP Server configuration)
-*   **Frontend Engine:** Django Templates integrated with Node.js asset management (`package.json`)
-*   **Database Management:** Relational schema with a robust migration history and automated `backup.json` logic
-*   **Environment:** Gitpod-ready configuration with strict `.env` security protocols
-
+```mermaid
+graph TD
+    User((User/Reader)) -->|HTTPS| WebServer[Gunicorn / Nginx]
+    WebServer -->|WSGI| Django[Django Core Engine]
+    
+    subgraph "Backend Logic"
+    Django --> Models[models.py / PostgreSQL]
+    Django --> Utils[utils.py / Email Engine]
+    Django --> Signals[signals.py / Task Automation]
+    end
+    
+    subgraph "Content Delivery"
+    Models --> Templates[Django Templates / CSS3]
+    Templates --> Browser((Client Browser))
+    Utils --> Newsletter[Newsletter API Integration]
+    end
+    
+    Signals -->|On Post Save| Utils
+    Django --> Migrations[migrations/ / DB Versioning]
+```
 ---
 
 ## 📂 Key Module Breakdown
