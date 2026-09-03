@@ -18,7 +18,7 @@ A live editorial platform delivering legal and commercial insights — grown to 
 
 The BluePrint Brief started as a problem: legal and commercial content platforms are either expensive SaaS tools with too many constraints, or WordPress installs that fall apart under real traffic. We built this from scratch as a three-person engineering team — a custom Django CMS with full control over editorial workflows, user access, content delivery, and automated distribution.
 
-**My ownership within the team:** the Render deployment, the Cloudinary media layer, domain and email infrastructure (DNS, DMARC, three sender identities), and primary production debugging. Features I shipped end-to-end include the access-gated Student Resources system, the Beehiiv newsletter integration, and the submission notification pipeline.
+**My ownership within the team:** the Render deployment, the Cloudinary media layer, domain and email infrastructure (DNS, DMARC, three sender identities), and primary production debugging. Features I shipped end-to-end include the editorial content pipeline, the access-gated Student Resources system, the Beehiiv newsletter integration, and the submission notification pipeline.
 
 It's been running in production since launch, serving real users — and keeping it healthy through traffic spikes and live incidents is a big part of the job.
 
@@ -58,6 +58,10 @@ The core idea was a decoupled architecture — business logic doesn't live in vi
 
 Django's built-in permissions system wasn't granular enough for an editorial workflow with multiple contributor tiers. We built a custom RBAC layer with writer, editor, and admin roles — each with different create/edit/publish permissions scoped to content type. This meant editors couldn't accidentally push drafts live, and writers couldn't touch each other's unpublished work.
 
+**Editorial content pipeline — CKEditor 5 integration**
+
+Writers needed a rich-text editing experience that could handle image-heavy legal and commercial content without losing work mid-draft. I integrated CKEditor 5 with custom image paste handling — pasted images upload directly to Cloudinary rather than embedding as base64 or breaking the paste entirely — and built draft autosave so in-progress articles survive browser crashes or accidental navigation. This was the main point of friction for non-technical writers, so making it reliable mattered more than almost anything else in the platform.
+
 **Signal-driven automation**
 
 `signals.py` wires up post-save hooks on the Article model. When a piece moves from Draft → Live, it automatically triggers the newsletter sync, cache invalidation, and SEO metadata generation — without any of that logic sitting in the view. Kept the views thin and the automation reliable.
@@ -85,9 +89,11 @@ Legal articles have complex formatting — multi-column tables, footnotes, dense
 | File | Purpose |
 |---|---|
 | `models.py` | Article, Category, and Author schema with custom field validation |
-| `signals.py` | Post-save hooks for automation — newsletter sync, cache busting, SEO generation |
+| `singals.py` | Post-save hooks for automation — newsletter sync, cache busting, SEO generation |
 | `utils.py` | Centralised email engine and shared business logic utilities |
-| `forms.py` | Custom form validation for content submission and user inputs |
+| `forms.py` | Custom form validation for content submission and user inputs, including the CKEditor 5 submission form |
+| `views.py` | Request handling, including the CKEditor image paste upload endpoint |
+| `edit_submission.html` | The CKEditor 5 editing interface — image paste handling and draft autosave |
 | `fixtures/` | Seed data for dev and staging environment parity |
 | `gunicorn.conf.py` | Production server configuration — workers, timeouts, keepalive |
 | `migrations/` | Full versioned database history — zero downtime schema updates |
